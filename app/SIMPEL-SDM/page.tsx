@@ -110,47 +110,27 @@ const DATA_LAYANAN_KEMENAG: KelompokLayananPemerintah[] = [
         labelPanduan: 'Format Berkas & Syarat (PDF)',
         urlPanduan: 'https://drive.google.com/file/d/14kooPMRQP8esu3L65CU7QdZmKd7PZzfm/view?usp=sharing',
         labelFormulir: 'Formulir Pendaftaran SLKS',
-        urlFormulir: 'https://docs.google.com/forms/d/e/1FAIpQLScqLgMjEn2i-ngU20YDlHUXNP9DPh1CdTFa-mK8YWYHb1AkQw/viewform?usp=dialog'
+        urlFormulir: 'https://docs.google.com/forms/d/e/1FAIpQLSfgwkShYttjo-VQjVL0L2tqAtIe5iAO9IHTrN7tA_oKaJnJTA/viewform'
       },
       {
         kodeLayanan: 'A.9',
-        nama: 'Usul Mutasi Pegawai',
+        nama: 'Usul Mutasi Internal',
         sasaran: 'PNS',
-        deskripsi: 'Fasilitas pengajuan perpindahan tugas, wilayah, atau instansi kerja bagi PNS sesuai dengan formasi, kebutuhan, dan persetujuan pejabat berwenang.',
-        labelPanduan: 'SOP & Syarat Mutasi (PDF)',
-        urlPanduan: 'https://drive.google.com/file/d/1hEHxDh7ueXfciIPOvR7CHt2u8G-xoe-R/view?usp=sharing',
-        labelFormulir: 'Formulir Usul Mutasi',
-        urlFormulir: 'https://forms.gle/7pctp7yoxTeCKo5F6/closedform'
+        deskripsi: 'Pengajuan perpindahan tugas atau penempatan kerja pegawai antarunit/satuan kerja di lingkungan internal Kantor Kementerian Agama Kota Parepare.',
+        labelPanduan: 'SOP & Syarat Mutasi Internal (PDF)',
+        urlPanduan: 'GANTI_DENGAN_LINK_PDF_PANDUAN',
+        labelFormulir: 'Formulir Mutasi Internal',
+        urlFormulir: 'https://docs.google.com/forms/d/e/1FAIpQLScvGfI8iXruXIZAwv1MQL-QTls2BIY-aMa7ubK06OfBj5n4bQ/viewform'
       },
       {
         kodeLayanan: 'A.10',
-        nama: 'Pengisian Jabatan',
-        sasaran: 'PNS',
-        deskripsi: 'Pengusulan penempatan pegawai ke dalam suatu jabatan fungsional, pelaksana, maupun struktural sesuai dengan kualifikasi dan kompetensi yang dibutuhkan.',
-        labelPanduan: 'Dokumen Syarat Pengisian (PDF)',
-        urlPanduan: 'https://drive.google.com/file/d/1hBDCFGFSOn6kK-Rlkxt2TVNdAovRrNKI/view?usp=sharing',
-        labelFormulir: 'Formulir Usul Jabatan',
-        urlFormulir: 'https://forms.gle/7pctp7yoxTeCKo5F6/closedform'
-      },
-      {
-        kodeLayanan: 'A.11',
-        nama: 'Inpassing JF PJPH',
-        sasaran: 'PNS',
-        deskripsi: 'Layanan penyesuaian atau penyetaraan ke dalam Jabatan Fungsional Penyelenggara Jaminan Produk Halal bagi PNS yang memenuhi kualifikasi.',
-        labelPanduan: 'Format Berkas Inpassing (PDF)',
-        urlPanduan: 'https://drive.google.com/file/d/1rBNoX0kGWc_1EmJb1NcxMp_GIrDv-xRk/view?usp=sharing',
-        labelFormulir: 'Formulir Usul Inpassing',
-        urlFormulir: 'https://forms.gle/7pctp7yoxTeCKo5F6/closedform'
-      },
-            {
-        kodeLayanan: 'A.12',
         nama: 'Usul Pemberhentian PPPK',
         sasaran: 'PPPK',
         deskripsi: 'Pengajuan pemberhentian Pegawai Pemerintah dengan Perjanjian Kerja (PPPK), antara lain karena berakhirnya perjanjian kerja, permohonan sendiri, atau sebab lain sesuai ketentuan peraturan perundang-undangan.',
         labelPanduan: 'Syarat & Format Berkas (PDF)',
         urlPanduan: 'GANTI_DENGAN_LINK_PDF_PANDUAN',
         labelFormulir: 'Formulir Usul Pemberhentian',
-        urlFormulir: 'GANTI_DENGAN_LINK_GOOGLE_FORM/closedform'
+        urlFormulir: 'https://docs.google.com/forms/d/e/1FAIpQLSf3udMK4BwTpozOdsvAJ3NqEPhoH2fDhQndcyN3n8orq_P3pQ/viewform'
       }
     ]
   },
@@ -175,7 +155,8 @@ const DATA_LAYANAN_KEMENAG: KelompokLayananPemerintah[] = [
         sasaran: 'PNS & PPPK',
         deskripsi: 'Formulir resmi permohonan izin cuti (Tahunan, Sakit, Alasan Penting, Melahirkan, dan Besar) sesuai Peraturan BKN No. 24/2017 & No. 7/2021.',
         labelPanduan: 'Unduh Format Blanko Cuti (Google Drive)',
-        urlPanduan: 'https://drive.google.com/drive/folders/1UAdx1xtEzcZTqmQjGynzlVS9VwOmM6If'
+        urlPanduan: 'https://drive.google.com/drive/folders/1UAdx1xtEzcZTqmQjGynzlVS9VwOmM6If',
+        urlFormulir: 'https://docs.google.com/forms/d/e/1FAIpQLSd2VfNcgMkF8GlmewTPqf6qNZBmqgFTZv0XvJnQyH0hYbz8nA/viewform'
       }
     ]
   },
@@ -216,9 +197,9 @@ const DATA_LAYANAN_KEMENAG: KelompokLayananPemerintah[] = [
       },
       {
         kodeLayanan: 'C.4',
-        nama: 'Format Surat Keterangan Lupa Absen (PNS & PPPK)',
+        nama: 'Upload Suket/Pemberitahuan/Izin ketidakhadiran Bulan Jan-Desember 2026',
         sasaran: 'PNS & PPPK',
-        deskripsi: 'Template resmi surat pertanggungjawaban bukti kehadiran bagi pegawai atau guru madrasah yang mengalami lupa absen atau kendala teknis pada aplikasi presensi elektronik (Pusaka/Presensi Online) untuk disahkan atasan langsung.',
+        deskripsi: 'Fasilitas pengunggahan Surat Keterangan, Pemberitahuan, atau Izin ketidakhadiran (lupa absen, TL/PSW, dan izin) berdasarkan rekap aplikasi PUSAKA periode Januari–Desember 2026 sesuai Lampiran II Keputusan Sekjen Kemenag No. 83 Tahun 2019. Berkas fisik beserta printout absensi PUSAKA wajib diserahkan ke Urusan Kepegawaian paling lambat tanggal 5 bulan berikutnya.',
         labelPanduan: 'Unduh Format Surat Lupa Absen (Google Drive)',
         urlPanduan: 'https://docs.google.com/document/d/1DEoWj5mDrTXZhgjAkwdPH5Tg03TyLhij/edit?usp=sharing&ouid=112206925890698995511&rtpof=true&sd=true',
         labelFormulir: 'Registrasi Jadwal Konsultasi',
@@ -232,7 +213,7 @@ const DATA_LAYANAN_KEMENAG: KelompokLayananPemerintah[] = [
         labelPanduan: 'Daftar Bukti Dukung (PDF)',
         urlPanduan: 'https://drive.google.com/file/d/1uFUalk2-oBcyPpik7Ox1MVCdi-YXfZ1R/view?usp=sharing',
         labelFormulir: 'Formulir Perbaikan Data',
-        urlFormulir: 'https://forms.gle/7pctp7yoxTeCKo5F6/closedform'
+        urlFormulir: 'https://docs.google.com/forms/d/e/1FAIpQLSfBggTnpzWIrLSYqiVhRQPOlvp43D2dhXahb0uVBvuJDdjCZw/viewform'
       },
       {
         kodeLayanan: 'C.6',
@@ -252,7 +233,7 @@ const DATA_LAYANAN_KEMENAG: KelompokLayananPemerintah[] = [
         labelPanduan: 'Ketentuan Layanan Umum (PDF)',
         urlPanduan: 'https://drive.google.com/file/d/1m-KuDE1Df8Eq-SGkPamt4aDPO6brFy-K/view?usp=sharing',
         labelFormulir: 'Formulir Bantuan Lainnya',
-        urlFormulir: 'https://forms.gle/7pctp7yoxTeCKo5F6/closedform'
+        urlFormulir: 'https://docs.google.com/forms/d/e/1FAIpQLScWhl2aG5jxxK4NhmZBqcy9diVyr21GvSFax4zfeT4fXLqouA/viewform'
       },
             {
         kodeLayanan: 'C.8',
@@ -634,7 +615,7 @@ export default function SIMPELSDMPage() {
             <div>
               <h4 className="font-semibold text-slate-900 dark:text-slate-100">Butuh bantuan atau cek status usulan?</h4>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
-                Berkas yang masuk diverifikasi secara berkala oleh Tim Analis Kepegawaian Subbagian Tata Usaha. Untuk kendala teknis atau usulan mendesak, hubungi Meja Layanan PTSP pada hari dinas (Senin–Jumat, 08.00–15.00 WITA).
+                Berkas yang masuk diverifikasi secara berkala oleh Tim Analis Kepegawaian Subbagian Tata Usaha. Untuk kendala teknis atau usulan mendesak, hubungi Meja Layanan PTSP pada hari dinas (Senin–Kamis, 08.00–16.00 WITA. Jumat 08.30-16.30 WITA).
               </p>
             </div>
             <Link
