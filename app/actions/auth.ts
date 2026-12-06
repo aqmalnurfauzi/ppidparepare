@@ -3,22 +3,26 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const SESSION_COOKIE_NAME = 'admin_session_token';
 
 export async function login(formData: FormData) {
-  const username = formData.get('username') as string;
-  const password = formData.get('password') as string;
+  const username = (formData.get('username') as string | null)?.trim() || '';
+  const password = (formData.get('password') as string | null) || '';
 
-  if (!ADMIN_USERNAME || !ADMIN_PASSWORD) {
-    return { error: 'Konfigurasi server bermasalah. Kredensial tidak ditemukan.' };
+  const adminUsername = process.env.ADMIN_USERNAME?.trim();
+  const adminPassword = process.env.ADMIN_PASSWORD;
+
+  if (!adminUsername || !adminPassword) {
+    return {
+      error:
+        'Kredensial admin belum diatur. Silakan set ADMIN_USERNAME dan ADMIN_PASSWORD di file .env.local lalu restart server.',
+    };
   }
 
   // Artificial delay to prevent timing and basic brute-force attacks
   await new Promise(resolve => setTimeout(resolve, 800));
 
-  if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+  if (username === adminUsername && password === adminPassword) {
     // Generate a simple token (in production, use a secure signed JWT)
     const token = Buffer.from(`${username}:${Date.now()}`).toString('base64');
     
