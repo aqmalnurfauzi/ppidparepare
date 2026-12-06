@@ -6,6 +6,14 @@ import { requireAdmin } from '@/lib/auth/session';
 import { maskApplicantName, type SafePublicTrackingResult } from '@/types/permohonan';
 import { verifyTrackingToken } from '@/lib/tracking/token';
 import { checkTrackingRateLimit } from '@/lib/tracking/service';
+import { revalidatePath } from 'next/cache';
+import {
+  SIMPEL_SDM_SECTION_ID,
+  cloneDefaultSimpelSdmLayanan,
+  normalizeSimpelSdmCatalog,
+  simpelSdmCatalogSchema,
+  type KelompokLayananSimpelSdm,
+} from './simpel-sdm';
 import { 
   DataInformasi, 
   defaultBerita, 
@@ -1638,6 +1646,72 @@ export async function deleteSurveiKepuasan(id: number) {
     return { success: false, error: error?.message || 'Gagal menghapus data survei kepuasan' };
   }
 }
+
+// ==========================================
+// SIMPEL SDM: KATALOG LINK PANDUAN & PENGAJUAN
+// ==========================================
+
+export async function getSimpelSdmLayanan(): Promise<KelompokLayananSimpelSdm[]> {
+  try {
+    const { data, error } = await supabase
+      .from('profil_konten')
+      .select('content_json')
+      .eq('id', SIMPEL_SDM_SECTION_ID)
+      .maybeSingle();
+
+    if (!error && data?.content_json) {
+      return normalizeSimpelSdmCatalog(data.content_json);
+    }
+
+    return cloneDefaultSimpelSdmLayanan();
+  } catch (error) {
+    console.error('Error fetching SIMPEL SDM layanan:', error);
+    return cloneDefaultSimpelSdmLayanan();
+  }
+}
+
+export async function updateSimpelSdmLayanan(
+  kelompokList: KelompokLayananSimpelSdm[]
+) {
+  try {
+    await requireAdmin();
+
+    const parsed = simpelSdmCatalogSchema.safeParse(kelompokList);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      return {
+        success: false,
+        error: firstIssue?.message || 'Data katalog layanan SIMPEL SDM tidak valid.',
+      };
+    }
+
+    const adminClient = createAdminClient();
+    const { error } = await adminClient
+      .from('profil_konten')
+      .upsert(
+        { id: SIMPEL_SDM_SECTION_ID, content_json: parsed.data },
+        { onConflict: 'id' }
+      );
+
+    if (error) throw error;
+
+    try {
+      revalidatePath('/SIMPEL-SDM');
+      revalidatePath('/dashboard/simpel-sdm');
+    } catch {
+      // Abaikan jika dipanggil di luar Next.js request context (mis. pengujian unit)
+    }
+
+    return { success: true, data: parsed.data };
+  } catch (error: any) {
+    console.error('Error updating SIMPEL SDM layanan:', error);
+    return {
+      success: false,
+      error: error?.message || 'Gagal memperbarui link layanan SIMPEL SDM.',
+    };
+  }
+}
+
 
 
 

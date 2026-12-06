@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, LogOut, Settings, MessageSquare, FileText, Menu, X, ShieldAlert, Users, BarChart, History, Award, MessageCircle } from 'lucide-react';
+import { LayoutDashboard, LogOut, Settings, MessageSquare, FileText, Menu, X, ShieldAlert, Users, BarChart, History, Award, MessageCircle, Link2 } from 'lucide-react';
 import { logout } from '../actions/auth';
 import { ThemeProvider, useTheme } from '@/components/ThemeProvider';
 import { Moon, Sun } from 'lucide-react';
@@ -22,6 +22,7 @@ function AdminSidebar() {
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Berita & Artikel', href: '/dashboard/berita', icon: FileText },
     { name: 'Manajemen DIP', href: '/dashboard/informasi', icon: FileText },
+    { name: 'SIMPEL SDM', href: '/dashboard/simpel-sdm', icon: Link2 },
     { name: 'Permohonan Masuk', href: '/dashboard/permohonan', icon: MessageSquare },
     { name: 'Keberatan', href: '/dashboard/keberatan', icon: ShieldAlert },
     { name: 'Partisipasi Publik', href: '/dashboard/partisipasi', icon: MessageCircle },
