@@ -26,15 +26,18 @@ const MAKS_PANJANG = 300;
 const JEDA_MENGETIK_MS = 600; // jeda minimal agar indikator mengetik terlihat wajar
 
 const CHIP: { label: string; tanya: string }[] = [
-  { label: 'Syarat Nikah', tanya: 'Bagaimana persyaratan menikah di KUA?' },
-  { label: 'Biaya Nikah', tanya: 'Berapa biaya nikah di KUA?' },
   { label: 'Syarat PPID', tanya: 'Apa syarat permohonan informasi publik?' },
   { label: 'Waktu Layanan', tanya: 'Berapa lama permohonan informasi diproses?' },
-  { label: 'Daftar Haji', tanya: 'Bagaimana cara daftar haji reguler?' },
-  { label: 'Legalisir Ijazah', tanya: 'Bagaimana syarat legalisir ijazah madrasah?' },
-  { label: 'Sertifikasi Halal', tanya: 'Bagaimana cara daftar sertifikasi halal gratis?' },
+  { label: 'Syarat Nikah', tanya: 'Bagaimana persyaratan menikah di KUA?' },
+  { label: 'Biaya Nikah', tanya: 'Berapa biaya nikah di KUA?' },
+  { label: 'SIMPEL SDM', tanya: 'Apa itu layanan SIMPEL SDM Kemenag Parepare?' },
   { label: 'Arah Kiblat', tanya: 'Bagaimana cara mengajukan pengukuran arah kiblat?' },
-  { label: 'Jam Layanan', tanya: 'Kapan jam pelayanan ppid buka?' },
+  { label: 'PD Pontren (IJOP)', tanya: 'Bagaimana cara mengurus izin operasional pondok pesantren di Kemenag Parepare?' },
+  { label: 'Guru PAI (SIAGA)', tanya: 'Bagaimana cara membuat akun SIAGA guru PAI di Kemenag Parepare?' },
+  { label: 'Tanah Wakaf', tanya: 'Bagaimana cara mengurus pengusulan persertifikatan tanah wakaf di Kemenag Parepare?' },
+  { label: 'Info Haji & Umrah', tanya: 'Apakah daftar haji masih di kantor Kemenag?' },
+  { label: 'Info Halal', tanya: 'Apakah sertifikasi halal masih diurus di kantor Kemenag?' },
+  { label: 'Jam Layanan', tanya: 'Kapan jam pelayanan PPID buka?' },
 ];
 
 const SAMBUTAN: Pesan = {
@@ -47,7 +50,37 @@ const SAMBUTAN: Pesan = {
 };
 
 // Halaman yang tidak perlu menampilkan widget (dashboard admin).
-const HALAMAN_TANPA_WIDGET = ['/admin'];
+const HALAMAN_TANPA_WIDGET = ['/dashboard', '/admin'];
+
+const POLA_URL = /(https?:\/\/[^\s)]+|(?:simkah4\.kemenag\.go\.id|bpjph\.halal\.go\.id|ptsp\.halal\.go\.id|wbs\.kemenag\.go\.id|lapor\.go\.id|skm\.go\.id)(?:\/[^\s)]*)?)/gi;
+
+/** Mengubah URL di dalam teks menjadi elemen <a> yang aman tanpa dangerouslySetInnerHTML. */
+function renderTeksAman(teks: string) {
+  const bagian = teks.split(POLA_URL);
+  return bagian.map((potong, idx) => {
+    if (!potong) return null;
+    if (/^(https?:\/\/|(?:simkah4\.kemenag\.go\.id|bpjph\.halal\.go\.id|ptsp\.halal\.go\.id|wbs\.kemenag\.go\.id|lapor\.go\.id|skm\.go\.id))/i.test(potong)) {
+      const bersih = potong.replace(/[.,;:!?]+$/, '');
+      const sisa = potong.slice(bersih.length);
+      const href = /^https?:\/\//i.test(bersih) ? bersih : `https://${bersih}`;
+      return (
+        <span key={idx}>
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="break-all font-medium text-emerald-700 underline decoration-emerald-500/60 underline-offset-2 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
+          >
+            {bersih}
+          </a>
+          {sisa}
+        </span>
+      );
+    }
+    return potong;
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Potongan kecil
@@ -80,10 +113,12 @@ function TeksBertahap({ teks, animasi, onMaju, onSelesai }: { teks: string; anim
     if (animasi && n >= potongan.length) selesaiRef.current();
   }, [n, animasi, potongan.length]);
 
+  const teksTampil = potongan.slice(0, tampil).join('');
+
   return (
     <>
       <span className="sr-only">{teks}</span>
-      <span aria-hidden="true">{potongan.slice(0, tampil).join('')}</span>
+      <span aria-hidden="true">{animasi ? teksTampil : renderTeksAman(teks)}</span>
     </>
   );
 }
@@ -195,10 +230,21 @@ export function ChatWidget() {
     }
   }, []);
 
+  const bukaPanel = useCallback(() => {
+    tutupSapa();
+    setBuka(true);
+  }, [tutupSapa]);
+
+  const togglePanel = useCallback(() => {
+    setBuka((b) => {
+      if (!b) tutupSapa();
+      return !b;
+    });
+  }, [tutupSapa]);
+
   // Fokus ke input saat dibuka; Escape menutup dan mengembalikan fokus ke tombol
   useEffect(() => {
     if (!buka) return;
-    tutupSapa();
     inputRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -208,7 +254,7 @@ export function ChatWidget() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [buka, tutupSapa]);
+  }, [buka]);
 
   const tambah = useCallback((p: Omit<Pesan, 'id'>) => {
     setPesan((prev) => {
@@ -312,7 +358,7 @@ export function ChatWidget() {
             >
               <X className="h-3 w-3" />
             </button>
-            <button type="button" onClick={() => setBuka(true)} className="text-left leading-snug">
+            <button type="button" onClick={bukaPanel} className="text-left leading-snug">
               Halo! 👋 Ada yang bisa kami bantu seputar layanan PPID?
             </button>
           </motion.div>
@@ -502,7 +548,7 @@ export function ChatWidget() {
       <motion.button
         ref={tombolRef}
         type="button"
-        onClick={() => setBuka((b) => !b)}
+        onClick={togglePanel}
         aria-label={buka ? 'Tutup asisten virtual' : 'Buka asisten virtual PPID'}
         aria-expanded={buka}
         initial={reduceMotion ? false : { scale: 0, rotate: -90 }}

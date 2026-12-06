@@ -1,7 +1,7 @@
 // app/api/chat/route.ts
 import { NextResponse, after } from 'next/server';
-import { supabase } from '@/lib/supabase';
-import { bangunIndeks, jawab, type Indeks, type KbItem } from '@/lib/chatbot';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { AMBANG_JAWAB, bangunIndeks, cariKecocokan, jawab, type Indeks, type KbItem } from '@/lib/chatbot';
 import { ambilIp, terlaluBanyak } from '@/lib/rate-limit';
 import fallbackKb from '@/data/chatbot-faq.json';
 
@@ -14,6 +14,15 @@ const BATAS_DB_MS = 3000; // jika Supabase lebih lambat dari ini, pakai data cad
 
 // Pencatatan interaksi ke Supabase. Matikan sementara dengan CHATBOT_LOG=off di .env.local
 const LOG_AKTIF = process.env.CHATBOT_LOG !== 'off';
+
+let klienSupabase: SupabaseClient | null | undefined;
+function ambilSupabase(): SupabaseClient | null {
+  if (klienSupabase !== undefined) return klienSupabase;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  klienSupabase = url && key ? createClient(url, key) : null;
+  return klienSupabase;
+}
 
 /** Membatasi waktu tunggu query Supabase agar chatbot tidak ikut macet saat database tidak terjangkau. */
 function batasWaktu<T>(p: PromiseLike<T>, ms = BATAS_DB_MS): Promise<T> {
@@ -30,7 +39,7 @@ function batasWaktu<T>(p: PromiseLike<T>, ms = BATAS_DB_MS): Promise<T> {
 type BarisKb = { id: number; kategori: string | null; pertanyaan_variasi: string[] | null; jawaban_variasi: string[] | null };
 type BarisFaq = { id: number; question: string | null; answer: string | null };
 
-let cache: { indeks: Indeks; kedaluwarsa: number } | null = null;
+let cache: { indeks: Indeks; kedaluwarsa: number; sumber: 'supabase' | 'lokal' } | null = null;
 
 function dariJsonLokal(): KbItem[] {
   return (fallbackKb as { id: number; kategori: string; pertanyaan_variasi: string[]; jawaban_variasi: string[] }[]).map((r) => ({
@@ -41,54 +50,82 @@ function dariJsonLokal(): KbItem[] {
   }));
 }
 
-async function ambilIndeks(): Promise<Indeks> {
-  if (cache && cache.kedaluwarsa > Date.now()) return cache.indeks;
+async function ambilIndeks(): Promise<{ indeks: Indeks; sumber: 'supabase' | 'lokal' }> {
+  if (cache && cache.kedaluwarsa > Date.now()) return { indeks: cache.indeks, sumber: cache.sumber };
 
+  const db = ambilSupabase();
   let items: KbItem[] = [];
+  let sumber: 'supabase' | 'lokal' = 'lokal';
 
-  try {
-    const { data, error } = await batasWaktu(
-      supabase.from('chatbot_kb').select('id,kategori,pertanyaan_variasi,jawaban_variasi').eq('aktif', true),
-    );
-    if (!error && data) {
-      items = (data as BarisKb[])
-        .filter((r) => r.pertanyaan_variasi?.length && r.jawaban_variasi?.length)
-        .map((r) => ({
-          id: `kb-${r.id}`,
-          kategori: r.kategori || 'Umum',
-          pertanyaan: r.pertanyaan_variasi as string[],
-          jawaban: r.jawaban_variasi as string[],
-        }));
-    }
-  } catch (e) {
-    console.error('chatbot_kb gagal dimuat:', e);
-  }
-  if (items.length === 0) items = dariJsonLokal();
+  const lokal = dariJsonLokal();
 
-  // FAQ website ikut menjadi pengetahuan chatbot, jadi perubahan dari dashboard admin langsung berlaku.
-  try {
-    const { data, error } = await batasWaktu(supabase.from('faqs').select('id,question,answer'));
-    if (!error && data) {
-      for (const r of data as BarisFaq[]) {
-        if (r.question && r.answer) {
-          items.push({ id: `faq-${r.id}`, kategori: 'FAQ', pertanyaan: [r.question], jawaban: [r.answer] });
+  if (db) {
+    try {
+      const { data, error } = await batasWaktu(
+        db.from('chatbot_kb').select('id,kategori,pertanyaan_variasi,jawaban_variasi').eq('aktif', true),
+      );
+      if (!error && data) {
+        const dariDb = (data as BarisKb[])
+          .filter((r) => r.pertanyaan_variasi?.length && r.jawaban_variasi?.length)
+          .map((r) => ({
+            id: `kb-${r.id}`,
+            kategori: r.kategori || 'Umum',
+            pertanyaan: r.pertanyaan_variasi as string[],
+            jawaban: r.jawaban_variasi as string[],
+          }));
+        // Gunakan data Supabase hanya jika sudah disinkronkan (>= jumlah topik lokal terbaru).
+        // Bila tabel chatbot_kb di Supabase masih berisi 19 topik lama, otomatis pakai 32 topik terbaru dari JSON lokal.
+        if (dariDb.length >= lokal.length) {
+          items = dariDb;
+          sumber = 'supabase';
+        } else if (dariDb.length > 0) {
+          console.warn(
+            `[chatbot] Tabel chatbot_kb di Supabase masih berisi ${dariDb.length} topik (< ${lokal.length} topik terbaru). Menggunakan data/chatbot-faq.json. Jalankan db/chatbot.sql di Supabase SQL Editor untuk menyinkronkan database.`,
+          );
         }
       }
+    } catch (e) {
+      console.error('chatbot_kb gagal dimuat:', e);
     }
-  } catch (e) {
-    console.error('faqs gagal dimuat:', e);
+  }
+  if (items.length === 0) items = lokal;
+
+  // FAQ website ikut menjadi pengetahuan tambahan hanya jika topiknya belum tercakup di chatbot_kb.
+  if (db) {
+    try {
+      const indeksDasar = bangunIndeks(items);
+      const { data, error } = await batasWaktu(db.from('faqs').select('id,question,answer'));
+      if (!error && data) {
+        for (const r of data as BarisFaq[]) {
+          if (r.question && r.answer) {
+            const cocok = cariKecocokan(indeksDasar, r.question, 1)[0];
+            if (!cocok || cocok.skor < AMBANG_JAWAB) {
+              items.push({ id: `faq-${r.id}`, kategori: 'FAQ', pertanyaan: [r.question], jawaban: [r.answer] });
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.error('faqs gagal dimuat:', e);
+    }
   }
 
   const indeks = bangunIndeks(items);
-  cache = { indeks, kedaluwarsa: Date.now() + CACHE_MS };
-  return indeks;
+  cache = { indeks, kedaluwarsa: Date.now() + CACHE_MS, sumber };
+  return { indeks, sumber };
 }
 
 // GET /api/chat -> cek cepat apakah rute hidup (buka alamat ini langsung di browser)
 export async function GET() {
   try {
-    const indeks = await ambilIndeks();
-    return NextResponse.json({ ok: true, jumlah_topik: indeks.items.length, pencatatan: LOG_AKTIF });
+    const { indeks, sumber } = await ambilIndeks();
+    return NextResponse.json({
+      ok: true,
+      sumber,
+      jumlah_topik: indeks.items.length,
+      jumlah_variasi: indeks.dokumen.length,
+      pencatatan: LOG_AKTIF && Boolean(ambilSupabase()),
+    });
   } catch (e) {
     return NextResponse.json(
       { ok: false, error: process.env.NODE_ENV === 'production' ? 'gagal memuat basis pengetahuan' : String(e) },
@@ -120,21 +157,22 @@ export async function POST(req: Request) {
   }
   if (pesan.length > MAKS_PANJANG) {
     return NextResponse.json(
-      { balasan: `Pertanyaan terlalu panjang (maksimal ${MAKS_PANJANG} karakter). Mohon dipersingkat.`, status: 'fallback', kategori: '', aksi: [], saran: [] },
+      { balasan: `Pertanyaan terlalu panjang (maksimal ${MAKS_PANJANG} karakter). Mohon dipersingkat.`, status: 'fallback', kategori: '', aksi: [] as never[], saran: [] },
       { status: 400 },
     );
   }
 
-  const indeks = await ambilIndeks();
+  const { indeks } = await ambilIndeks();
   const hasil = jawab(indeks, pesan);
   const id = crypto.randomUUID(); // dipakai klien untuk mengaitkan umpan balik 👍/👎
   const durasi = Math.round(performance.now() - mulai); // waktu proses sistem (ms)
 
   // Catat SEMUA interaksi (bahan evaluasi: proporsi terjawab otomatis, waktu respons, topik terbanyak)
-  if (LOG_AKTIF) {
+  const db = ambilSupabase();
+  if (LOG_AKTIF && db) {
     after(async () => {
       try {
-        await supabase.from('chatbot_interaksi').insert({
+        await db.from('chatbot_interaksi').insert({
           id,
           pesan,
           status: hasil.status,

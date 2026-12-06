@@ -26,8 +26,6 @@
   },
   "devDependencies": {
     "@swc/core": "^1.16.13",
-    "@swc/core-win32-x64-msvc": "^1.16.13",
-    "@tailwindcss/oxide-win32-x64-msvc": "^4.3.3",
     "@tailwindcss/postcss": "4.1.11",
     "@tailwindcss/typography": "^0.5.19",
     "@types/node": "^20",

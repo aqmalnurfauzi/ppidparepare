@@ -273,6 +273,14 @@ const AKSI_KATEGORI: [RegExp, Aksi[]][] = [
   [/keberatan|sengketa/i, [{ label: 'Ajukan Keberatan', href: '/pengajuan-keberatan' }]],
   [/prosedur|waktu|biaya/i, [AKSI_PERMOHONAN, { label: 'Standar Layanan', href: '/standar-layanan' }]],
   [/klasifikasi/i, [{ label: 'Daftar Informasi Publik', href: '/informasi-publik' }]],
+  [
+    /kepegawaian|simpel sdm/i,
+    [
+      { label: 'Layanan Kepegawaian', href: '/layanan-kepegawaian' },
+      { label: 'Survei SKM', href: '/survei-kepuasan-masyarakat' },
+    ],
+  ],
+  [/pengaduan/i, [AKSI_KONTAK, { label: 'Survei Kepuasan (SKM)', href: '/survei-kepuasan-masyarakat' }]],
 ];
 
 function aksiUntuk(kategori: string): Aksi[] {
@@ -287,9 +295,24 @@ const VARIASI_PEMBUKA = [
 ];
 
 const POLA_TIKET = /\b(REQ|OBJ)-\d{6}-\d{3}\b/i;
+const POLA_DETAIL =
+  /\b(bagaimana|gmn|gimana|cara|langkah|mengurus|urus|mengajukan|ajukan|daftar|mendaftar|kelengkapan|link|tautan|portal|unduh|download|blanko|format|formulir|form|unggah|upload|lengkap|rinci|rincian|detail|alur|tahap|tahapan|prosedur|dokumen|berkas|syarat|persyaratan|sop|dasar|skm|kuesioner|panduan|bukti)\b/i;
 
 function pilih<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
+}
+
+/**
+ * Untuk topik panjang yang memiliki [Jawaban 1 — Lengkap] dan [Jawaban 2 — Versi Padat],
+ * berikan versi lengkap ketika pemohon menanyakan syarat/alur/dokumen/link/formulir,
+ * dan versi padat untuk pertanyaan ringkas agar nyaman dibaca di panel chat.
+ */
+function pilihJawaban(item: KbItem, pesan: string): string {
+  if (item.jawaban.length <= 1) return item.jawaban[0] ?? '';
+  if (item.jawaban[0].length > 900) {
+    return POLA_DETAIL.test(pesan) ? item.jawaban[0] : item.jawaban[1];
+  }
+  return pilih(item.jawaban);
 }
 
 
@@ -321,7 +344,7 @@ export function jawab(indeks: Indeks, pesan: string): ChatResult {
   if (terbaik && terbaik.skor >= AMBANG_JAWAB) {
     const item = indeks.items[terbaik.item];
     return {
-      balasan: `${pembuka}${pilih(VARIASI_PEMBUKA)}${pilih(item.jawaban)}`,
+      balasan: `${pembuka}${pilih(VARIASI_PEMBUKA)}${pilihJawaban(item, pesan)}`,
       status: 'teridentifikasi',
       kategori: item.kategori,
       aksi: aksiUntuk(item.kategori),

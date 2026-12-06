@@ -1,13 +1,22 @@
 // app/api/chat/feedback/route.ts
 // Menerima umpan balik 👍 (1) / 👎 (-1) untuk satu jawaban chatbot.
 import { NextResponse, after } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { ambilIp, terlaluBanyak } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 
 const LOG_AKTIF = process.env.CHATBOT_LOG !== 'off';
 const POLA_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+let klienSupabase: SupabaseClient | null | undefined;
+function ambilSupabase(): SupabaseClient | null {
+  if (klienSupabase !== undefined) return klienSupabase;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  klienSupabase = url && key ? createClient(url, key) : null;
+  return klienSupabase;
+}
 
 export async function POST(req: Request) {
   if (terlaluBanyak(`fb:${ambilIp(req)}`, 30)) {
@@ -28,11 +37,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
-  if (LOG_AKTIF) {
+  const db = ambilSupabase();
+  if (LOG_AKTIF && db) {
     after(async () => {
       try {
         // Satu suara per interaksi (kolom interaksi_id bersifat unik di database)
-        await supabase.from('chatbot_umpan_balik').insert({ interaksi_id: id, nilai });
+        await db.from('chatbot_umpan_balik').insert({ interaksi_id: id, nilai });
       } catch (e) {
         console.error('chatbot_umpan_balik gagal ditulis:', e);
       }
