@@ -68,10 +68,19 @@ export function bersihkan(teks: string): string {
     .trim();
 }
 
+/** Menyamarkan data pribadi (NIK/NIP, nomor telepon/WA, email, ID tiket) sebelum dicatat ke log. */
+export function sensorPii(teks: string): string {
+  return teks
+    .replace(/\b(REQ|OBJ)-\d{6}-\d{3}\b/gi, '[TIKET-DISENSOR]')
+    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, '[EMAIL-DISENSOR]')
+    .replace(/\b\d{16,18}\b/g, '[NIK-DISENSOR]')
+    .replace(/(?:\+62|62|0)8\d{8,12}\b/g, '[TELEPON-DISENSOR]');
+}
+
 function tokenisasiMentah(teks: string): string[] {
   const t = bersihkan(teks);
   if (!t) return [];
-  return t.split(' ').map((w) => SLANG[w] ?? w);
+  return t.split(' ').map((w) => (Object.hasOwn(SLANG, w) ? SLANG[w] : w));
 }
 
 /** Stemmer ringan bahasa Indonesia: cukup untuk menyamakan nikah/menikah/pernikahan. */

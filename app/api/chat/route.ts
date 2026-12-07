@@ -1,7 +1,7 @@
 // app/api/chat/route.ts
 import { NextResponse, after } from 'next/server';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { AMBANG_JAWAB, bangunIndeks, cariKecocokan, jawab, type Indeks, type KbItem } from '@/lib/chatbot';
+import { AMBANG_JAWAB, bangunIndeks, cariKecocokan, jawab, sensorPii, type Indeks, type KbItem } from '@/lib/chatbot';
 import { ambilIp, terlaluBanyak } from '@/lib/rate-limit';
 import fallbackKb from '@/data/chatbot-faq.json';
 
@@ -9,6 +9,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const MAKS_PANJANG = 300;
+const MAKS_BYTES_BODY = 4096; // tolak payload raksasa sebelum JSON.parse
 const CACHE_MS = 5 * 60_000; // basis pengetahuan dimuat ulang tiap 5 menit
 const BATAS_DB_MS = 3000; // jika Supabase lebih lambat dari ini, pakai data cadangan
 
@@ -140,25 +141,43 @@ export async function POST(req: Request) {
   if (terlaluBanyak(`chat:${ambilIp(req)}`, 15)) {
     return NextResponse.json(
       { balasan: 'Terlalu banyak permintaan. Mohon tunggu sebentar lalu coba kembali.', status: 'fallback', kategori: '', aksi: [], saran: [] },
-      { status: 429, headers: { 'Retry-After': '60' } },
+      { status: 429, headers: { 'Retry-After': '60', 'Cache-Control': 'no-store' } },
+    );
+  }
+
+  const panjangHeader = Number(req.headers.get('content-length') ?? '0');
+  if (panjangHeader > MAKS_BYTES_BODY) {
+    return NextResponse.json(
+      { balasan: `Ukuran permintaan melebihi batas wajar.`, status: 'fallback', kategori: '', aksi: [], saran: [] },
+      { status: 413, headers: { 'Cache-Control': 'no-store' } },
     );
   }
 
   let pesan = '';
   try {
-    const body = await req.json();
+    const teksMentah = await req.text();
+    if (teksMentah.length > MAKS_BYTES_BODY) {
+      return NextResponse.json(
+        { balasan: `Ukuran permintaan melebihi batas wajar.`, status: 'fallback', kategori: '', aksi: [], saran: [] },
+        { status: 413, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+    const body = JSON.parse(teksMentah);
     pesan = typeof body?.pesan === 'string' ? body.pesan.trim() : '';
   } catch {
     // body bukan JSON valid -> ditangani di bawah
   }
 
   if (!pesan) {
-    return NextResponse.json({ balasan: 'Silakan masukkan pertanyaan Anda.', status: 'fallback', kategori: '', aksi: [], saran: [] }, { status: 400 });
+    return NextResponse.json(
+      { balasan: 'Silakan masukkan pertanyaan Anda.', status: 'fallback', kategori: '', aksi: [], saran: [] },
+      { status: 400, headers: { 'Cache-Control': 'no-store' } },
+    );
   }
   if (pesan.length > MAKS_PANJANG) {
     return NextResponse.json(
       { balasan: `Pertanyaan terlalu panjang (maksimal ${MAKS_PANJANG} karakter). Mohon dipersingkat.`, status: 'fallback', kategori: '', aksi: [] as never[], saran: [] },
-      { status: 400 },
+      { status: 400, headers: { 'Cache-Control': 'no-store' } },
     );
   }
 
@@ -167,14 +186,15 @@ export async function POST(req: Request) {
   const id = crypto.randomUUID(); // dipakai klien untuk mengaitkan umpan balik 👍/👎
   const durasi = Math.round(performance.now() - mulai); // waktu proses sistem (ms)
 
-  // Catat SEMUA interaksi (bahan evaluasi: proporsi terjawab otomatis, waktu respons, topik terbanyak)
+  // Catat interaksi dengan menyamarkan PII (NIK, telepon, email, ID tiket) terlebih dahulu
   const db = ambilSupabase();
   if (LOG_AKTIF && db) {
+    const pesanAman = sensorPii(pesan).slice(0, MAKS_PANJANG);
     after(async () => {
       try {
         await db.from('chatbot_interaksi').insert({
           id,
-          pesan,
+          pesan: pesanAman,
           status: hasil.status,
           kategori: hasil.kategori || null,
           skor: Number(hasil.skor.toFixed(3)),
@@ -187,12 +207,15 @@ export async function POST(req: Request) {
   }
 
   // Skor kemiripan sengaja tidak dikirim ke klien.
-  return NextResponse.json({
-    id,
-    balasan: hasil.balasan,
-    status: hasil.status,
-    kategori: hasil.kategori,
-    aksi: hasil.aksi,
-    saran: hasil.saran,
-  });
+  return NextResponse.json(
+    {
+      id,
+      balasan: hasil.balasan,
+      status: hasil.status,
+      kategori: hasil.kategori,
+      aksi: hasil.aksi,
+      saran: hasil.saran,
+    },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
 }

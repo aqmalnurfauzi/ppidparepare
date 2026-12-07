@@ -7,6 +7,7 @@ import { ambilIp, terlaluBanyak } from '@/lib/rate-limit';
 export const runtime = 'nodejs';
 
 const LOG_AKTIF = process.env.CHATBOT_LOG !== 'off';
+const MAKS_BYTES_BODY = 1024;
 const POLA_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 let klienSupabase: SupabaseClient | null | undefined;
@@ -23,10 +24,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false }, { status: 429, headers: { 'Retry-After': '60' } });
   }
 
+  const panjangHeader = Number(req.headers.get('content-length') ?? '0');
+  if (panjangHeader > MAKS_BYTES_BODY) {
+    return NextResponse.json({ ok: false }, { status: 413 });
+  }
+
   let id = '';
   let nilai = 0;
   try {
-    const body = await req.json();
+    const teksMentah = await req.text();
+    if (teksMentah.length > MAKS_BYTES_BODY) {
+      return NextResponse.json({ ok: false }, { status: 413 });
+    }
+    const body = JSON.parse(teksMentah);
     id = typeof body?.id === 'string' ? body.id : '';
     nilai = Number(body?.nilai);
   } catch {

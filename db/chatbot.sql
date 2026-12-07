@@ -17,11 +17,11 @@ create table if not exists public.chatbot_kb (
 --    status: sapaan | teridentifikasi | saran | fallback
 create table if not exists public.chatbot_interaksi (
   id uuid primary key,
-  pesan text not null check (char_length(pesan) <= 300),
+  pesan text not null check (char_length(pesan) between 1 and 300),
   status text not null check (status in ('sapaan', 'teridentifikasi', 'saran', 'fallback')),
-  kategori text,
-  skor numeric,
-  durasi_ms integer check (durasi_ms >= 0),
+  kategori text check (kategori is null or char_length(kategori) <= 100),
+  skor numeric check (skor is null or (skor >= 0 and skor <= 1)),
+  durasi_ms integer check (durasi_ms is null or (durasi_ms >= 0 and durasi_ms <= 60000)),
   dibuat_pada timestamptz not null default now()
 );
 create index if not exists chatbot_interaksi_dibuat_idx on public.chatbot_interaksi (dibuat_pada desc);
@@ -51,7 +51,12 @@ create policy "chatbot_kb dapat dibaca publik" on public.chatbot_kb
 
 drop policy if exists "chatbot_interaksi boleh ditambah" on public.chatbot_interaksi;
 create policy "chatbot_interaksi boleh ditambah" on public.chatbot_interaksi
-  for insert with check (char_length(pesan) <= 300);
+  for insert with check (
+    char_length(pesan) between 1 and 300
+    and status in ('sapaan', 'teridentifikasi', 'saran', 'fallback')
+    and (kategori is null or char_length(kategori) <= 100)
+    and (skor is null or (skor >= 0 and skor <= 1))
+  );
 
 drop policy if exists "chatbot_umpan_balik boleh ditambah" on public.chatbot_umpan_balik;
 create policy "chatbot_umpan_balik boleh ditambah" on public.chatbot_umpan_balik
